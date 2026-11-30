@@ -14,7 +14,11 @@ use omniroute_compression::{
     replace_text_content, score_token, should_bypass_caveman_output_mode,
     trim_trailing_horizontal_whitespace, truncate_tool_content, validate_compression,
     validate_rule_pack, BodyTransformResult, CavemanOutputIntensity, CavemanOutputModeConfig,
-    CompressionExclusions, LiteCompressionOptions,
+    CompressionExclusions, LiteCompressionOptions, GOOGLE_TTS_MAX_CHARS,
+};
+use omniroute_compression::{
+    chunk_gtts_text, clamp01, clamp_combo_depth, clamp_percentage, normalize_gtts_lang,
+    round_currency,
 };
 use omniroute_gcf::{decode_generic, encode_generic, GenericOptions};
 use omniroute_sse::{
@@ -610,6 +614,51 @@ pub fn compression_drop_reasoning_content_js(message_json: String) -> Result<Str
         .map_err(|e| err_msg("compressionDropReasoningContent parse", e))?;
     let out = drop_reasoning_content(&value);
     serde_json::to_string(&out).map_err(|e| err_msg("compressionDropReasoningContent stringify", e))
+}
+
+// ---------- Value/chunk utilities (W29+, opt-in exposure W30) ----------
+
+/// JS `Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0`.
+#[napi(js_name = "compressionClamp01")]
+pub fn compression_clamp01_js(value: f64) -> f64 {
+    clamp01(value)
+}
+
+/// JS `Math.max(0, Math.min(100, v))`; NaN propagates.
+#[napi(js_name = "compressionClampPercentage")]
+pub fn compression_clamp_percentage_js(value: f64) -> f64 {
+    clamp_percentage(value)
+}
+
+/// `value_json` is a JSON-encoded value (number/string/bool/null).
+#[napi(js_name = "compressionClampComboDepth")]
+pub fn compression_clamp_combo_depth_js(value_json: String) -> Result<i32> {
+    let value: Value = serde_json::from_str(&value_json)
+        .map_err(|e| err_msg("compressionClampComboDepth parse", e))?;
+    Ok(clamp_combo_depth(&value) as i32)
+}
+
+/// JS `Math.round(v * 100) / 100` (half toward +∞).
+#[napi(js_name = "compressionRoundCurrency")]
+pub fn compression_round_currency_js(value: f64) -> f64 {
+    round_currency(value)
+}
+
+/// Normalize a Google TTS language code, falling back to "en".
+#[napi(js_name = "compressionNormalizeGttsLang")]
+pub fn compression_normalize_gtts_lang_js(lang: String) -> String {
+    normalize_gtts_lang(&lang)
+}
+
+/// Split text into <= maxChars UTF-16 units, preferring whitespace boundaries.
+#[napi(js_name = "compressionChunkGttsText")]
+pub fn compression_chunk_gtts_text_js(text: String, max_chars: Option<u32>) -> Vec<String> {
+    chunk_gtts_text(
+        &text,
+        max_chars
+            .map(|n| n as usize)
+            .unwrap_or(GOOGLE_TTS_MAX_CHARS),
+    )
 }
 
 /// Stateful SSE event-prefix buffer (opt-in wrapper).

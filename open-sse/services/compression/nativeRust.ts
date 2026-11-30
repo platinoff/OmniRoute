@@ -113,6 +113,13 @@ type NativeBinding = {
   compressionEnsureReasoningContentOnToolCalls?(messagesJson: string): string;
   compressionExtractReasoningContent?(messageJson: string): string | null;
   compressionDropReasoningContent?(messageJson: string): string;
+  // Value/chunk utilities (W29+, opt-in exposure W30)
+  compressionClamp01?(value: number): number;
+  compressionClampPercentage?(value: number): number;
+  compressionClampComboDepth?(valueJson: string): number;
+  compressionRoundCurrency?(value: number): number;
+  compressionNormalizeGttsLang?(lang: string): string;
+  compressionChunkGttsText?(text: string, maxChars?: number | null): string[];
 };
 
 let cachedBinding: NativeBinding | null | undefined;
@@ -581,6 +588,47 @@ export function compressionDropReasoningContentNative(message: unknown): unknown
   if (typeof fn !== "function")
     throw new Error("native compressionDropReasoningContent not available (rebuild addon)");
   return JSON.parse(fn(JSON.stringify(message))) as unknown;
+}
+
+// ---------- Value/chunk utilities (W29+, opt-in exposure W30) ----------
+
+export function compressionClamp01Native(value: number): number {
+  const fn = binding().compressionClamp01;
+  if (typeof fn !== "function") throw new Error("native compressionClamp01 not available (rebuild addon)");
+  return fn(value);
+}
+
+export function compressionClampPercentageNative(value: number): number {
+  const fn = binding().compressionClampPercentage;
+  if (typeof fn !== "function")
+    throw new Error("native compressionClampPercentage not available (rebuild addon)");
+  return fn(value);
+}
+
+export function compressionClampComboDepthNative(value: unknown): number {
+  const fn = binding().compressionClampComboDepth;
+  if (typeof fn !== "function")
+    throw new Error("native compressionClampComboDepth not available (rebuild addon)");
+  return fn(JSON.stringify(value));
+}
+
+export function compressionRoundCurrencyNative(value: number): number {
+  const fn = binding().compressionRoundCurrency;
+  if (typeof fn !== "function") throw new Error("native compressionRoundCurrency not available (rebuild addon)");
+  return fn(value);
+}
+
+export function compressionNormalizeGttsLangNative(lang: string): string {
+  const fn = binding().compressionNormalizeGttsLang;
+  if (typeof fn !== "function")
+    throw new Error("native compressionNormalizeGttsLang not available (rebuild addon)");
+  return fn(lang);
+}
+
+export function compressionChunkGttsTextNative(text: string, maxChars: number = 100): string[] {
+  const fn = binding().compressionChunkGttsText;
+  if (typeof fn !== "function") throw new Error("native compressionChunkGttsText not available (rebuild addon)");
+  return fn(text, maxChars);
 }
 
 /** Low-level access for advanced/experimental use. */

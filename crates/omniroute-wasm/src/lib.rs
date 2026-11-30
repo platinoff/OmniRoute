@@ -669,3 +669,48 @@ pub fn compression_drop_reasoning_content(message_json: String) -> Result<String
     let out = omniroute_compression::drop_reasoning_content(&value);
     serde_json::to_string(&out).map_err(|e| js_err("compressionDropReasoningContent stringify", e))
 }
+
+// ---------- Value/chunk utilities (W29+, opt-in exposure W30) ----------
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionClamp01)]
+pub fn compression_clamp01(value: f64) -> f64 {
+    omniroute_compression::clamp01(value)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionClampPercentage)]
+pub fn compression_clamp_percentage(value: f64) -> f64 {
+    omniroute_compression::clamp_percentage(value)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionClampComboDepth)]
+pub fn compression_clamp_combo_depth(value_json: String) -> Result<i32, JsValue> {
+    let value: serde_json::Value = serde_json::from_str(&value_json)
+        .map_err(|e| js_err("compressionClampComboDepth parse", e))?;
+    Ok(omniroute_compression::clamp_combo_depth(&value) as i32)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionRoundCurrency)]
+pub fn compression_round_currency(value: f64) -> f64 {
+    omniroute_compression::round_currency(value)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionNormalizeGttsLang)]
+pub fn compression_normalize_gtts_lang(lang: String) -> String {
+    omniroute_compression::normalize_gtts_lang(&lang)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = compressionChunkGttsText)]
+pub fn compression_chunk_gtts_text(text: String, max_chars: Option<u32>) -> Vec<String> {
+    omniroute_compression::chunk_gtts_text(
+        &text,
+        max_chars
+            .map(|n| n as usize)
+            .unwrap_or(omniroute_compression::GOOGLE_TTS_MAX_CHARS),
+    )
+}

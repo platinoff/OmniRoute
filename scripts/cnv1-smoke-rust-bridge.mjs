@@ -39,6 +39,12 @@ import {
   compressionEnsureReasoningContentOnToolCallsNative,
   compressionExtractReasoningContentNative,
   compressionDropReasoningContentNative,
+  compressionClamp01Native,
+  compressionClampPercentageNative,
+  compressionClampComboDepthNative,
+  compressionRoundCurrencyNative,
+  compressionNormalizeGttsLangNative,
+  compressionChunkGttsTextNative,
   compressionScoreTokenNative,
   compressionShouldBypassCavemanOutputModeNative,
   compressionTrimTrailingHorizontalWhitespaceNative,
@@ -257,6 +263,16 @@ function main() {
   const dropped = compressionDropReasoningContentNative({ reasoning_content: "x", content: "y" });
   assert(dropped.reasoning_content === undefined && dropped.content === "y", "reasoning drop mismatch");
   console.log("compression_reasoning_ok");
+
+  // Value/chunk utilities (W29+, opt-in exposure W30)
+  assert(compressionClamp01Native(2) === 1 && compressionClamp01Native(Number.NaN) === 0, "clamp01 mismatch");
+  assert(compressionClampPercentageNative(-5) === 0 && compressionClampPercentageNative(150) === 100, "clamp percentage mismatch");
+  assert(compressionClampComboDepthNative(20) === 10 && compressionClampComboDepthNative(null) === 3, "clamp combo depth mismatch");
+  assert(compressionRoundCurrencyNative(1.5) === 1.5, "round currency mismatch");
+  assert(compressionNormalizeGttsLangNative(" EN ") === "en", "gtts lang mismatch");
+  const chunks = compressionChunkGttsTextNative("z".repeat(250), 100);
+  assert(chunks.length === 3 && chunks[0].length === 100 && chunks[2].length === 50, "chunk text mismatch");
+  console.log("compression_value_utils_ok");
 
   console.log("CNV1_RUST_BRIDGE_SMOKE_OK");
 }
