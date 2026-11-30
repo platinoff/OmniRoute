@@ -7,6 +7,7 @@
 //! Wave 21+: lite body-level transforms.
 //! Wave 23+: lightweight compression stats/token-estimation helpers.
 //! Wave 25+: pure reasoning-field helpers.
+//! Wave 29+: portable chunk/value utility parity.
 
 pub mod caveman_rules;
 pub mod exclusions;
@@ -20,6 +21,7 @@ pub mod reasoning_fields;
 pub mod stats;
 pub mod ultra_heuristic;
 pub mod validation;
+pub mod value_utils;
 
 pub use caveman_rules::{
     file_rules_to_meta, filter_file_rules_for_context, filter_rules_for_context,
@@ -61,3 +63,7 @@ pub use stats::{
 };
 pub use ultra_heuristic::{prune_by_score, score_token};
 pub use validation::{validate_compression, ValidationResult};
+pub use value_utils::{
+    chunk_gtts_text, clamp01, clamp_combo_depth, clamp_percentage, normalize_gtts_lang,
+    round_currency, GOOGLE_TTS_MAX_CHARS, MAX_COMBO_DEPTH, MAX_COMBO_DEPTH_HARD_CAP,
+};
