@@ -153,6 +153,9 @@ jobs:
 
       - name: Open / update tracking issue on HARD failure
         if: steps.validate.outputs.exit != '0'
+        # The tracking issue is a NOTIFICATION, never the verdict: a repo with
+        # issues disabled/unavailable must not turn the drift signal red.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ steps.branch.outputs.target }}
@@ -190,10 +193,12 @@ jobs:
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
             --search "in:title $TITLE" --json number --jq '.[0].number' 2>/dev/null || echo "")
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md \
+              || echo "::warning::could not comment on issue #$EXISTING (issues unavailable?)"
             echo "Updated existing issue #$EXISTING"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file issue-body.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file issue-body.md \
+              || echo "::warning::could not open a tracking issue (issues unavailable?)"
           fi
 
       - name: Upload report artifact
@@ -205,6 +210,14 @@ jobs:
             release-green.json
             release-green.log
           if-no-files-found: ignore
+
+      - name: Enforce the release-green verdict
+        # The notification above is best-effort; THIS step is the verdict.
+        if: always()
+        run: |
+          exit_code="${{ steps.validate.outputs.exit }}"
+          echo "release-green exit: ${exit_code:-<none>}"
+          test "${exit_code:-1}" = "0"
 
   # Companion arm for `main`. Under the parallel-cycle model, main only receives merged
   # work at the release squash — so a gate/infra fix that lands only on release leaves
@@ -259,6 +272,9 @@ jobs:
 
       - name: Open / update tracking issue on HARD failure
         if: steps.validate.outputs.exit != '0'
+        # The tracking issue is a NOTIFICATION, never the verdict: a repo with
+        # issues disabled/unavailable must not turn the drift signal red.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -288,10 +304,12 @@ jobs:
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
             --search "in:title $TITLE" --json number --jq '.[0].number' 2>/dev/null || echo "")
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md \
+              || echo "::warning::could not comment on issue #$EXISTING (issues unavailable?)"
             echo "Updated existing issue #$EXISTING"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file issue-body.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file issue-body.md \
+              || echo "::warning::could not open a tracking issue (issues unavailable?)"
           fi
 
       - name: Upload report artifact
@@ -303,6 +321,14 @@ jobs:
             main-green.json
             main-green.log
           if-no-files-found: ignore
+
+      - name: Enforce the main-green verdict
+        # The notification above is best-effort; THIS step is the verdict.
+        if: always()
+        run: |
+          exit_code="${{ steps.validate.outputs.exit }}"
+          echo "main-green exit: ${exit_code:-<none>}"
+          test "${exit_code:-1}" = "0"
 
   # ── Banking lane (#8584) ──────────────────────────────────────────────────
   # The ratchet is asymmetric: RAISING a cap is a ten-second manual JSON edit made
